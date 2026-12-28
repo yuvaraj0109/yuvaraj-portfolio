@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { FileText, Github, Linkedin, Menu, X } from 'lucide-react';
 import { DEVELOPER, NAV_LINKS } from '../data/portfolio';
@@ -11,6 +11,8 @@ export function Navbar({ onOpenResume }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeId, setActiveId] = useState('top');
+  const headerRef = useRef<HTMLElement | null>(null);
+  const clickLockRef = useRef<{ id: string; until: number } | null>(null);
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -27,29 +29,87 @@ export function Navbar({ onOpenResume }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    const sections = NAV_LINKS.map((item) => document.getElementById(item.id)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
-    if (sections.length === 0) return;
+    const getSections = () =>
+      NAV_LINKS.map((item) => document.getElementById(item.id)).filter(
+        (el): el is HTMLElement => Boolean(el),
+      );
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
+    let rafId: number | null = null;
+
+    const updateActiveSection = () => {
+      rafId = null;
+      const sections = getSections();
+      if (sections.length === 0) return;
+
+      const lock = clickLockRef.current;
+      if (lock && Date.now() < lock.until) {
+        setActiveId(lock.id);
+        return;
+      }
+      clickLockRef.current = null;
+
+      if (window.scrollY <= 16) {
+        setActiveId(sections[0].id);
+        return;
+      }
+
+      const maxScroll = document.documentElement.scrollHeight;
+      if (window.scrollY + window.innerHeight >= maxScroll - 8) {
+        setActiveId(sections[sections.length - 1].id);
+        return;
+      }
+
+      const headerHeight = headerRef.current?.offsetHeight ?? 72;
+      const activationLine = Math.max(
+        headerHeight + 48,
+        Math.min(window.innerHeight * 0.25, 220),
+      );
+
+      let current = sections[0].id;
+      for (const section of sections) {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= activationLine) {
+          current = section.id;
+        } else {
+          break;
         }
-      },
-      {
-        rootMargin: '-28% 0px -56% 0px',
-        threshold: [0.1, 0.25, 0.5],
-      },
-    );
+      }
+      setActiveId(current);
+    };
 
-    sections.forEach((sec) => observer.observe(sec));
-    return () => observer.disconnect();
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    const clearClickLock = () => {
+      if (clickLockRef.current) {
+        clickLockRef.current = null;
+        scheduleUpdate();
+      }
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('wheel', clearClickLock, { passive: true });
+    window.addEventListener('touchmove', clearClickLock, { passive: true });
+    window.addEventListener('scrollend', clearClickLock, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('wheel', clearClickLock);
+      window.removeEventListener('touchmove', clearClickLock);
+      window.removeEventListener('scrollend', clearClickLock);
+    };
   }, []);
+
+  const handleNavClick = (id: string) => {
+    clickLockRef.current = { id, until: Date.now() + 900 };
+    setActiveId(id);
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -62,6 +122,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
 
   return (
     <header
+      ref={headerRef}
       className={`no-print fixed inset-x-0 top-0 z-50 transition-all duration-200 ${
         scrolled || menuOpen
           ? 'border-b border-white/[0.08] bg-[#080B14]/82 backdrop-blur-xl'
@@ -71,6 +132,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 lg:h-[72px] lg:px-8">
         <a
           href="#top"
+          onClick={() => handleNavClick('top')}
           className="font-display shrink-0 whitespace-nowrap text-lg font-semibold tracking-[-0.02em] text-[#F1F5F9] transition-colors hover:text-[#38BDF8]"
         >
           {DEVELOPER.name}
@@ -86,6 +148,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
               <a
                 key={link.id}
                 href={link.href}
+                onClick={() => handleNavClick(link.id)}
                 className={`relative shrink-0 whitespace-nowrap py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                   isActive
                     ? 'text-[#38BDF8]'
@@ -183,7 +246,10 @@ export function Navbar({ onOpenResume }: NavbarProps) {
                   <a
                     key={link.id}
                     href={link.href}
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => {
+                      handleNavClick(link.id);
+                      setMenuOpen(false);
+                    }}
                     className={`flex min-h-[44px] items-center justify-between text-[15px] font-medium transition-colors ${
                       isActive ? 'text-[#38BDF8]' : 'text-[#CBD5E1] hover:text-white'
                     }`}
