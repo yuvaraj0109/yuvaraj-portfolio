@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-midnight: #080B14;
+  --color-midnight-soft: #0C1120;
+  --color-midnight-card: #10172A;
+  --color-electric-blue: #38BDF8;
+  --color-violet-accent: #8B5CF6;
+  --color-cyan-highlight: #22D3EE;
+}
+
+@layer base {
+  html {
+    background-color: #080B14;
+    color: #F1F5F9;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.25rem;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #080B14;
+    color: #F1F5F9;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #38BDF8;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 23, 42, 0.7) 0%,
+    rgba(10, 15, 29, 0.78) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.ambient-mesh {
+  background-image:
+    radial-gradient(ellipse 52% 42% at 18% 12%, rgba(56, 189, 248, 0.14), transparent 72%),
+    radial-gradient(ellipse 46% 38% at 82% 20%, rgba(139, 92, 246, 0.14), transparent 70%);
+}
+
+.subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 68px 68px;
+}
+
+@keyframes gradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animated-gradient-text {
+  background-image: linear-gradient(90deg, #38BDF8, #22D3EE, #8B5CF6, #38BDF8);
+  background-size: 240% 100%;
+  animation: gradientShift 7s ease-in-out infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes blinkCursor {
+  0%, 48% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.typewriter-cursor {
+  animation: blinkCursor 0.95s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animated-gradient-text {
+    animation: none;
+    background-position: 0% 50%;
+  }
+  .typewriter-cursor {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
